@@ -1014,3 +1014,44 @@ button:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
 }
+
+/* ==========
+   Venom-knop (zie het script onderaan site.js)
+   ========== */
+
+.hero-actions {
+    position: relative;
+}
+
+.hero-actions .venom-knop {
+    border-color: rgba(122, 77, 255, 0.45);
+    background:
+        radial-gradient(ellipse 34% 26% at 17% 24%, #ffffffb0, transparent 70%),
+        radial-gradient(ellipse 60% 20% at 62% 13%, #cdbcff70, transparent 75%),
+        linear-gradient(#221a30, #050308 42%, #000 78%, #24123f);
+    background-origin: border-box;
+    box-shadow: 0 0 16px rgba(122, 60, 255, 0.25);
+    font-weight: 600;
+}
+
+/* het slijm mag over de volgende sectie heen */
+.section.hero {
+    z-index: 2;
+}
+
+.venom-doek {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+}
+
+/* vast: het script tekent de pijl zelf */
+.venom-vast,
+.venom-vast * {
+    cursor: none !important;
+}
+
+/* anders kleurt de gloed het zwarte slijm paars */
+.venom-vast .cursor-glow.zichtbaar {
+    opacity: 0.25;
+}
