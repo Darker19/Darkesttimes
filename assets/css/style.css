@@ -533,6 +533,12 @@ a.card-meta:hover {
     font-weight: 600;
 }
 
+/* hoger tikvlak op telefoons, zonder dat de kaart groeit */
+a.card-meta {
+    padding: 0.8rem 0;
+    margin-bottom: -0.8rem;
+}
+
 /* ==========
    Contact
    ========== */
