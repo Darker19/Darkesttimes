@@ -27,5 +27,9 @@ jobs:
         with:
           path: _site
 
+      # GitHub vindt het net geuploade bestand soms nog niet (actions/deploy-pages #451)
+      - name: Even wachten
+        run: sleep 20
+
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v5
