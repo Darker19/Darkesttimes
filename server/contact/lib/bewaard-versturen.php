@@ -10,45 +10,51 @@ require '/app/lib/mail.php';
 const MAX_POGINGEN = 3;
 const DAG = 86400;
 
-$bestanden = glob(BEWAARD . '/*.json') ?: [];
-sort($bestanden);
-$verstuurd = 0;
-$storingen = 0;
-foreach ($bestanden as $bestand) {
-    $b = json_decode((string)file_get_contents($bestand), true);
-    if (!is_array($b)) {
-        error_log('Onleesbaar bewaard bericht: ' . basename($bestand));
-        continue;
-    }
+// Geeft de uitkomst van verstuur() terug, of 'wacht' als het bericht nu niet aan de beurt is.
+function probeer(string $bestand): string {
+    $b = json_decode((string)file_get_contents($bestand), true, flags: JSON_THROW_ON_ERROR);
     $pogingen = $b['pogingen'] ?? 0;
+    $uitkomst = 'wacht';
     // Een kwartier speling, omdat de timer niet elke keer op dezelfde seconde draait
-    if ($pogingen < MAX_POGINGEN || time() - ($b['laatste'] ?? 0) >= DAG - 900) {
+    if ($pogingen < MAX_POGINGEN || time() - $b['laatste'] >= DAG - 900) {
         $uitkomst = verstuur(maakMail($b));
         if ($uitkomst === 'ok') {
             unlink($bestand);
-            $verstuurd++;
-            $storingen = 0;
-            continue;
         }
-        if ($uitkomst === 'daglimiet') {
-            break;
+        if ($uitkomst === 'ok' || $uitkomst === 'daglimiet') {
+            return $uitkomst;
         }
-        if ($uitkomst === 'storing') {
-            // Twee keer achter elkaar: het ligt aan de verbinding, dus het volgende uur verder
-            if (++$storingen >= 2) {
-                break;
-            }
-            continue;
+        if ($uitkomst === 'geweigerd') {
+            $b['pogingen'] = ++$pogingen;
+            $b['laatste'] = time();
+            schrijfBericht($bestand, $b);
         }
-        $storingen = 0;
-        $b['pogingen'] = ++$pogingen;
-        $b['laatste'] = time();
-        schrijfBericht($bestand, $b);
     }
-    if (empty($b['gemeld']) && ($pogingen >= MAX_POGINGEN || time() - $b['tijd'] >= DAG)
-        && verstuur(maakSeintje($b, $bestand)) === 'ok') {
-        $b['gemeld'] = true;
-        schrijfBericht($bestand, $b);
+    if (empty($b['gemeld']) && ($pogingen >= MAX_POGINGEN || time() - $b['tijd'] >= DAG)) {
+        // Eerst opschrijven, dan mailen: anders komt het seintje bij een volle schijf elk uur
+        if (schrijfBericht($bestand, ['gemeld' => true] + $b) && verstuur(maakSeintje($b, $bestand)) !== 'ok') {
+            schrijfBericht($bestand, $b);
+        }
+    }
+    return $uitkomst;
+}
+
+$bestanden = glob(BEWAARD . '/*.json') ?: [];
+shuffle($bestanden);   // zo kunnen dezelfde berichten nooit steeds de rest ophouden
+$verstuurd = 0;
+$storingen = 0;
+foreach ($bestanden as $bestand) {
+    try {
+        $uitkomst = probeer($bestand);
+    } catch (Throwable $e) {
+        error_log('Bewaard bericht ' . basename($bestand) . ' overgeslagen: ' . $e->getMessage());
+        continue;
+    }
+    $verstuurd += $uitkomst === 'ok' ? 1 : 0;
+    $storingen += $uitkomst === 'storing' ? 1 : 0;
+    // Twee storingen: het ligt waarschijnlijk aan de verbinding, dus het volgende uur verder
+    if ($uitkomst === 'daglimiet' || $storingen >= 2) {
+        break;
     }
 }
 $over = count(glob(BEWAARD . '/*.json') ?: []);
