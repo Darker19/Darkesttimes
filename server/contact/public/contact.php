@@ -3,10 +3,12 @@
 // Caddy stuurt POST /api/contact hierheen. Wachtwoord en adressen staan in .env (zie compose.yml).
 // Lukt versturen niet, of is de daglimiet bereikt, dan wordt het bericht bewaard en elk uur opnieuw geprobeerd
 // (lib/bewaard-versturen.php). De bezoeker krijgt dan gewoon "verstuurd" te zien.
+// Lukt ook bewaren niet, dan hoort de bezoeker dat en blijft de tekst in het formulier staan.
 
 require '/app/lib/mail.php';
 
 const MAX_PER_IP_PER_UUR = 5;
+const GELUKT = 'Bedankt! Je bericht is verstuurd. Ik antwoord binnen 2 werkdagen per mail.';
 const TELLER = '/app/data/teller.json';   // per bezoeker per uur; de daglimiet zit in lib/mail.php
 
 $wilJson = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
@@ -40,7 +42,7 @@ $bericht = $veld('bericht', 5000);
 
 // Honeypot: dit veld is onzichtbaar voor mensen, alleen bots vullen het in. Doe alsof het gelukt is.
 if ($veld('website', 200) !== '') {
-    antwoord(200, 'Bedankt! Je bericht is verstuurd.');
+    antwoord(200, GELUKT);
 }
 
 if ($naam === '' || $bericht === '') {
@@ -77,11 +79,15 @@ if ($teVeel) {
 
 $b = ['naam' => $naam, 'email' => $email, 'branche' => $branche, 'bericht' => $bericht, 'tijd' => $nu];
 
-// Daglimiet voor formulier@: daarboven bewaren in plaats van mailen.
-if (dagTeller(1) < 0) {
-    bewaar($b, 'daglimiet');
-} elseif (!verstuur($b)) {
-    bewaar($b, 'versturen mislukt');
+// Niet verstuurd (daglimiet, storing of geweigerd)? Dan bewaren, het volgende uur wordt het opnieuw geprobeerd.
+try {
+    $uitkomst = verstuur(maakMail($b));
+} catch (Throwable $e) {
+    error_log('Fout bij versturen: ' . $e->getMessage());
+    $uitkomst = 'fout';
+}
+if ($uitkomst !== 'ok' && !bewaar($b, $uitkomst)) {
+    antwoord(500, 'Versturen lukte niet. Mail je bericht naar ' . (getenv('MAIL_TO') ?: 'info@darkesttimes.nl') . '.');
 }
 
-antwoord(200, 'Bedankt! Je bericht is verstuurd. Ik reageer zo snel mogelijk.');
+antwoord(200, GELUKT);
