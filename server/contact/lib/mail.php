@@ -37,7 +37,8 @@ function maakSeintje(array $b, string $bestand): string {
     return bouwMail('Contactformulier: een bericht kan niet verstuurd worden',
         "Een bericht via darkesttimes.nl van " . date('d-m-Y H:i', $b['tijd']) . " kan niet gemaild worden.\n"
         . "Het staat nog op de server, in /srv/contact/data/bewaard:\n" . basename($bestand) . "\n\n"
-        . "De server blijft het proberen, maar bekijk het bericht liever zelf: iemand wacht op antwoord.\n", time());
+        . "De server blijft het proberen, maar bekijk het bericht liever zelf: iemand wacht op antwoord.\n"
+        . "Heb je zelf geantwoord? Haal het bestand dan weg, anders komt het later misschien alsnog binnen.\n", time());
 }
 
 // Een mail van formulier@ naar info@ (platte tekst, UTF-8).
@@ -50,7 +51,8 @@ function bouwMail(string $onderwerp, string $tekst, int $tijd, array $extra = []
         ...$extra,
         'Subject: ' . mb_encode_mimeheader($onderwerp, 'UTF-8'),
         'Date: ' . date(DATE_RFC2822, $tijd),
-        'Message-ID: <' . bin2hex(random_bytes(12)) . "@$domein>",
+        // Steeds hetzelfde voor hetzelfde bericht, zodat een dubbele mail te herkennen is
+        'Message-ID: <' . substr(hash('sha256', $onderwerp . $tekst . $tijd), 0, 24) . "@$domein>",
         'MIME-Version: 1.0',
         'Content-Type: text/plain; charset=UTF-8',
         'Content-Transfer-Encoding: base64',
@@ -58,11 +60,11 @@ function bouwMail(string $onderwerp, string $tekst, int $tijd, array $extra = []
     return implode("\r\n", $kop) . "\r\n\r\n" . chunk_split(base64_encode($tekst), 76, "\r\n");
 }
 
-// Verstuurt een mail via smtps://<SMTP_HOST>:465 en telt hem mee voor de daglimiet. Uitkomst:
+// Verstuurt een mail via smtps://<SMTP_HOST>:465 en telt hem mee voor de daglimiet als het lukt. Uitkomst:
 //   'ok'         Migadu heeft de mail aangenomen
 //   'daglimiet'  vandaag is er geen ruimte meer, niet geprobeerd
 //   'geweigerd'  Migadu weigert deze mail; een andere mail kan wel lukken
-//   'storing'    geen verbinding of inloggen lukt niet; telt niet mee voor de daglimiet
+//   'storing'    geen verbinding of inloggen lukt niet
 function verstuur(string $mail): string {
     if (dagTeller(1) < 0) {
         return 'daglimiet';
@@ -91,11 +93,8 @@ function verstuur(string $mail): string {
     error_log('Versturen via Migadu mislukt: ' . curl_error($ch));
     // Fout 67 = inloggen geweigerd (PHP heeft daar geen naam voor)
     $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);   // laatste antwoord van de mailserver
-    if ($code >= 400 && curl_errno($ch) !== 67) {
-        return 'geweigerd';
-    }
     dagTeller(-1);
-    return 'storing';
+    return $code >= 400 && curl_errno($ch) !== 67 ? 'geweigerd' : 'storing';
 }
 
 // Bewaart een bericht als JSON-bestand, zodat het later alsnog gemaild kan worden.
