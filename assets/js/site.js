@@ -168,7 +168,7 @@ function schiet(p){
     max:inst.bereik+inst.rek*ras(.15,1),...greepplek(p,x),p:Array.from({length:N},()=>({x,y,ox:x,oy:y}))});
 }
 // lussen om de pijl: van links naar rechts, net buiten zijn omtrek
-const LUS=[[-3.5,13,13,9.4],[-3,7.4,8,4.6],[1.8,18.6,11.6,15.2]], greep=LUS.map(()=>0), M=1.25; // M = maat van de getekende pijl
+const LUS=[[-3.5,13,13,9.4],[-3,7.4,8,4.6],[1.8,18.6,11.6,15.2]], greep=LUS.map(()=>0), M=.9; // M = maat van de getekende pijl: samen met de rand ±19 px hoog, zoals een standaardmuis
 // een draad pakt een lus beet; een paar lopen er voorlangs overheen naar de verre kant
 function greepplek(p,x){
   const l=LUS[Math.random()*3|0],voor=draden.filter(D=>D.voor&&D.stand!=='terug').length<1&&Math.random()<.2,rechts=(x>p.x+5)!==voor;
@@ -181,7 +181,7 @@ function lus(p,i,voor,t){
   if(!voor)[ax,ay,bx,by]=[bx,by,ax,ay];
   const L=[],R=[],n=9;
   for(let k=0;k<=n;k++){const q=u*k/n,m=1-q,dx=2*m*(cx-ax)+2*q*(bx-cx),dy=2*m*(cy-ay)+2*q*(by-cy),l=Math.hypot(dx,dy)||1;
-    const x=p.x+m*m*ax+2*m*q*cx+q*q*bx,y=p.y+m*m*ay+2*m*q*cy+q*q*by,d=1.4-.5*Math.sin(Math.PI*q);
+    const x=p.x+m*m*ax+2*m*q*cx+q*q*bx,y=p.y+m*m*ay+2*m*q*cy+q*q*by,d=.8-.3*Math.sin(Math.PI*q);
     L.push([x-dy/l*d,y+dx/l*d]);R.unshift([x+dy/l*d,y-dx/l*d])}
   const v=new Path2D();L.concat(R).forEach(([x,y],k)=>k?v.lineTo(x,y):v.moveTo(x,y));v.closePath();return{v};
 }
