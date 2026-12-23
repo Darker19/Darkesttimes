@@ -168,7 +168,7 @@ function schiet(p){
     max:inst.bereik+inst.rek*ras(.15,1),...greepplek(p,x),p:Array.from({length:N},()=>({x,y,ox:x,oy:y}))});
 }
 // lussen om de pijl: van links naar rechts, net buiten zijn omtrek
-const LUS=[[-3.5,13,13,9.4],[-3,7.4,8,4.6],[1.8,18.6,11.6,15.2]], greep=LUS.map(()=>0), M=.9; // M = maat van de getekende pijl: samen met de rand ±19 px hoog, zoals een standaardmuis
+const LUS=[[-3.5,13,13,9.4],[-3,7.4,8,4.6],[1.8,18.6,11.6,15.2]], greep=LUS.map(()=>0), M=.8; // M = maat van de getekende pijl: samen met de rand ±17 px hoog, zoals de muis van Ricardo
 // een draad pakt een lus beet; een paar lopen er voorlangs overheen naar de verre kant
 function greepplek(p,x){
   const l=LUS[Math.random()*3|0],voor=draden.filter(D=>D.voor&&D.stand!=='terug').length<1&&Math.random()<.2,rechts=(x>p.x+5)!==voor;
@@ -271,7 +271,7 @@ function beeld(nu){
     const doel=wakker*klem(1.4*Math.exp(-((langs(S.s,hier.s)/75)**2))-.12,0,1)*klem(.5+kant*1.4,0,1);
     S.er+=(doel-S.er)*(1-Math.exp(-dt*10));if(S.er>.04)V.push(stekel(S,t,p))}
   for(const D of draden)(D.voor&&D.stand==='vast'?VOOR:V).push(pad(D));
-  if(vast)LUS.forEach((_,i)=>{const a=lus(p,i,false,t),b=i<2&&lus(p,i,true,t);a&&V.push(a);b&&VOOR.push(b)});
+  if(vast)LUS.forEach((_,i)=>{const a=lus(p,i,false,t),b=i<1&&lus(p,i,true,t);a&&V.push(a);b&&VOOR.push(b)});
   for(const d of druppels){const v=new Path2D();v.arc(d.x,d.y,d.r*(1-d.t/.8),0,7);V.push({v})}
   if(V.length)verf(V);
   if(vast)wijzer(p);
